@@ -39,6 +39,7 @@ import StatusBadge from '@/components/StatusBadge'
 import { ActivityItemSheet, type ActivityItemEditing, type ActivityItemValues } from '@/components/activity-item-form'
 import { EmptyState } from '@/components/empty-state'
 import { Badge } from '@/components/ui/badge'
+import { CodeUseLabel } from '@/components/code-use-label'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Combobox } from '@/components/ui/combobox'
@@ -1005,6 +1006,7 @@ export default function AdminTripDetailPage() {
                   <div className="flex items-center gap-3">
                     <Badge variant="outline">{roleLabels[code.role]}</Badge>
                     <span className="font-mono text-sm">{code.code}</span>
+                    <CodeUseLabel code={code} />
                   </div>
                   <div className="flex items-center gap-1">
                     <Button variant="ghost" size="icon" onClick={() => handleCopyCode(code.id, code.code)}>

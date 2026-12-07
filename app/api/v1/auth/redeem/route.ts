@@ -41,11 +41,12 @@ export const POST = withApiHandler(async (request) => {
     throw new ApiError('NOT_FOUND', 'Código no válido. Revisa las letras con tu coordinador.')
   }
 
-  // createMany + skipDuplicates instead of upsert so we know whether this is a new membership.
-  const { count: created } = await prisma.tripMembership.createMany({
-    data: { clerkUserId, tripId: accessCode.tripId, role: accessCode.role },
-    skipDuplicates: true,
-  })
+  const membership = { clerkUserId, tripId: accessCode.tripId, role: accessCode.role }
+  const created =
+    accessCode.role === Role.MONITOR
+      ? await redeemCoordinatorCode(accessCode.id, membership)
+      : // createMany + skipDuplicates instead of upsert so we know whether this is a new membership.
+        (await prisma.tripMembership.createMany({ data: membership, skipDuplicates: true })).count
 
   if (created > 0 && accessCode.role === Role.MONITOR) {
     notifyInBackground(() => notifyMonitorJoined(accessCode.tripId, clerkUserId))
@@ -53,3 +54,37 @@ export const POST = withApiHandler(async (request) => {
 
   return NextResponse.json({ role: accessCode.role, tripId: accessCode.tripId })
 })
+
+/**
+ * A coordinator code lets one account in: the first to redeem it takes it, in the same transaction
+ * as the membership, so two people racing for one code can't both get in. A coordinator of the trip
+ * already can enter it again without using it up; someone an admin removed from the trip can't use
+ * the code they took to come back.
+ * Returns how many memberships were created (0 or 1).
+ */
+async function redeemCoordinatorCode(
+  accessCodeId: string,
+  membership: { clerkUserId: string; tripId: string; role: Role }
+): Promise<number> {
+  const { clerkUserId, tripId } = membership
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.tripMembership.findUnique({
+      where: { clerkUserId_tripId_role: { clerkUserId, tripId, role: Role.MONITOR } },
+    })
+    if (existing) return 0
+
+    const { count: claimed } = await tx.accessCode.updateMany({
+      where: { id: accessCodeId, usedAt: null },
+      data: { usedAt: new Date(), usedByClerkUserId: clerkUserId },
+    })
+    if (claimed === 0) {
+      throw new ApiError(
+        'CONFLICT',
+        'Este código de coordinador ya fue usado. Pide un código nuevo a la central de Meridiano Cero.'
+      )
+    }
+
+    const { count } = await tx.tripMembership.createMany({ data: membership, skipDuplicates: true })
+    return count
+  })
+}

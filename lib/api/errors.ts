@@ -9,6 +9,7 @@ export type ApiErrorCode =
   | 'VALIDATION_ERROR'
   | 'RATE_LIMITED'
   | 'GONE'
+  | 'CONFLICT'
 
 const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   UNAUTHENTICATED: 401,
@@ -17,6 +18,7 @@ const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   VALIDATION_ERROR: 422,
   RATE_LIMITED: 429,
   GONE: 410,
+  CONFLICT: 409,
 }
 
 /** One field a request got wrong, e.g. `{ path: 'points.0.recordedAt', message: 'Invalid input: expected int, received number' }`. */

@@ -146,6 +146,11 @@ model AccessCode {
   tripId    String
   trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  /// Coordinator codes are single use: the first account that redeems one takes it, and nobody
+  /// else can join with it afterwards. Parent and student codes are shared by the whole group and
+  /// never set these.
+  usedAt            DateTime?
+  usedByClerkUserId String?
 
   @@index([tripId])
 }
