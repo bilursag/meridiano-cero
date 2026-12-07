@@ -12,12 +12,13 @@ const tx = {
   pushDevice: { deleteMany: vi.fn() },
   trackingToken: { deleteMany: vi.fn() },
 }
+const accessCodeUpdate = vi.fn()
 let committed = false
 vi.mock('@/lib/db', () => ({
   prisma: {
     adminUser: { findUnique: vi.fn(), count: vi.fn() },
-    $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => {
-      await callback(tx)
+    $transaction: vi.fn(async (callback: (client: unknown) => Promise<unknown>) => {
+      await callback({ ...tx, accessCode: { updateMany: accessCodeUpdate } })
       committed = true
     }),
   },
@@ -35,6 +36,7 @@ beforeEach(() => {
   findAdmin.mockReset().mockResolvedValue(null)
   countAdmins.mockReset().mockResolvedValue(2)
   for (const delegate of Object.values(tx)) delegate.deleteMany.mockReset().mockResolvedValue({ count: 0 })
+  accessCodeUpdate.mockReset().mockResolvedValue({ count: 0 })
 })
 
 describe('deleteAccount', () => {
@@ -46,6 +48,10 @@ describe('deleteAccount', () => {
     expect(tx.adminUser.deleteMany).toHaveBeenCalledWith({ where: { clerkUserId: 'user_1' } })
     expect(tx.pushDevice.deleteMany).toHaveBeenCalledWith({ where: { clerkUserId: 'user_1' } })
     expect(tx.trackingToken.deleteMany).toHaveBeenCalledWith({ where: { clerkUserId: 'user_1' } })
+    expect(accessCodeUpdate).toHaveBeenCalledWith({
+      where: { usedByClerkUserId: 'user_1' },
+      data: { usedByClerkUserId: null },
+    })
     expect(deleteUser).toHaveBeenCalledWith('user_1')
     expect(committed).toBe(true)
   })

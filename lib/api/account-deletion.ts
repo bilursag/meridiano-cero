@@ -32,6 +32,8 @@ export async function deleteAccount(clerkUserId: string) {
       // The phone's push identifier and the coordinator's background tracking tokens.
       await tx.pushDevice.deleteMany({ where: { clerkUserId } })
       await tx.trackingToken.deleteMany({ where: { clerkUserId } })
+      // A coordinator code they used stays used, but no longer says by whom.
+      await tx.accessCode.updateMany({ where: { usedByClerkUserId: clerkUserId }, data: { usedByClerkUserId: null } })
 
       const client = await clerkClient()
       try {

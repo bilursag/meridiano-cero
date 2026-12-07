@@ -60,7 +60,7 @@ Puntos clave del modelo:
 
 - **`Trip.programId` es obligatorio.** Toda gira nace de un `Program` (plantilla de itinerario reutilizable); no existen giras "desde cero". El `Program` no puede borrarse mientras alguna `Trip` lo referencie (`onDelete: Restrict`, con mensaje de error explícito en la API).
 - **Copiar, no enlazar.** Al crear una gira o aplicar un programa a una gira existente, los `ProgramItem` se copian como `ItineraryItem` nuevos. Editar el programa después no reescribe giras que ya lo aplicaron — el programa es un punto de partida, no una fuente viva.
-- **`AccessCode`** es el mecanismo de invitación: un código único por rol y gira; canjearlo crea una `TripMembership`. Rate-limited (10 intentos / 15 min por usuario) vía `RedeemAttempt`.
+- **`AccessCode`** es el mecanismo de invitación: un código único por rol y gira; canjearlo crea una `TripMembership`. Rate-limited (10 intentos / 15 min por usuario) vía `RedeemAttempt`. Los códigos de **coordinador son de un solo uso**: el primer usuario que lo canjea lo toma (`usedAt`, `usedByClerkUserId`, en la misma transacción que la membresía) y cualquier otro recibe un 409; un coordinador que ya está en la gira puede volver a ingresarlo sin gastarlo. Para sumar otro coordinador se genera un código nuevo. Los de apoderado y alumno siguen siendo compartidos por todo el grupo.
 - **`Trip.currentDay` se calcula al leer**, no se guarda: una extensión del cliente Prisma (`lib/db.ts`) lo deriva de `startDate` y `totalDays` contando días calendario en Chile (`lib/dates.ts`), acotado a 1..`totalDays`. La columna existe pero no se actualiza. Las fechas de una gira se guardan como medianoche en Chile.
 - **`AdminUser`** es una tabla aparte de `TripMembership` — un admin no "pertenece" a ninguna gira, tiene acceso a todas.
 - **Campos de `Trip` en inglés** (`groupNumber`, `grade`, `salesExecutive`) aunque el resto de la planilla operativa y la UI los muestren en español ("N° Grupo", "Curso", "Ejecutivo") — es una convención de nombres de código, no afecta lo que ve el usuario.
@@ -197,7 +197,7 @@ REST convencional bajo `/api/v1`, protegido por los guards de `require-role.ts`,
 - `admin/notifications` (GET: últimas 30 + contador de no leídas), `admin/notifications/seen` (POST: marca todo como visto) — ver §5.1.
 - `errors` (POST, cualquier usuario autenticado: reporta un error del navegador) — ver §5.2.
 - `admin/schools/`, `admin/team/`, `admin/users/`, `admin/codes/`, `admin/reports/`, `admin/analytics/`, `admin/map/`, `admin/search/` — soporte de cada página admin correspondiente.
-- `auth/redeem` — canjea un `AccessCode` por una `TripMembership` (rate-limited).
+- `auth/redeem` — canjea un `AccessCode` por una `TripMembership` (rate-limited; el de coordinador, una sola vez).
 - `auth/claim-invite` — auto-reclamo de invitación pendiente al entrar a `/redeem`.
 - `me/trips` — a qué giras/roles tiene acceso el usuario actual (o si es admin).
 

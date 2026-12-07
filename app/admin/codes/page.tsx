@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import type { AccessCode, Role } from '@prisma/client'
 import { SiteHeader } from '@/components/site-header'
 import { Badge } from '@/components/ui/badge'
+import { CodeUseLabel } from '@/components/code-use-label'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -256,6 +257,7 @@ export default function AdminCodesPage() {
                   <TableHead>Rol</TableHead>
                   <TableHead>Grupo</TableHead>
                   <TableHead>Creado</TableHead>
+                  <TableHead>Uso</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -275,6 +277,9 @@ export default function AdminCodesPage() {
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(code.createdAt).toLocaleDateString('es-CL')}
                       </TableCell>
+                      <TableCell>
+                        <CodeUseLabel code={code} />
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleCopy(code.id, code.code)}>
                           {copiedId === code.id ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
@@ -289,7 +294,7 @@ export default function AdminCodesPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <EmptyState
                         icon={TicketIcon}
                         title={codes.length ? 'Sin resultados para estos filtros.' : 'Sin códigos emitidos todavía.'}
