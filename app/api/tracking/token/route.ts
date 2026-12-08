@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
 import { withApiHandler } from '@/lib/api/handler'
-import { requireTrackingToken } from '@/lib/api/tracking-token'
+import { requireTrackingToken, revokeTrackingToken } from '@/lib/api/tracking-token'
 
 /**
  * Revokes the tracking token it is called with: the coordinator paused tracking, switched trips or
@@ -9,6 +8,6 @@ import { requireTrackingToken } from '@/lib/api/tracking-token'
  */
 export const DELETE = withApiHandler(async (request) => {
   const token = await requireTrackingToken(request)
-  await prisma.trackingToken.update({ where: { id: token.id }, data: { revokedAt: new Date() } })
+  await revokeTrackingToken(token)
   return new NextResponse(null, { status: 204 })
 })

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
 import { applyProgramToTrip } from '@/lib/api/programs'
 import { normalizeAccessCode } from '@/lib/generate-code'
+import { forgetAlertCandidates } from '@/lib/api/trip-alerts'
 
 export type TripCreateInput = {
   name: string
@@ -71,6 +72,7 @@ export async function createTrip(input: TripCreateInput) {
   })
 
   await applyProgramToTrip(trip.id, programId)
+  await forgetAlertCandidates()
 
   return trip
 }

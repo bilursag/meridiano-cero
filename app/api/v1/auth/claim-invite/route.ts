@@ -4,6 +4,7 @@ import { Role } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
 import { withApiHandler } from '@/lib/api/handler'
+import { forgetAccess } from '@/lib/api/require-role'
 import { notifyInBackground, notifyMonitorJoined } from '@/lib/notifications'
 
 type PendingTripInvite = { tripId: string; role: Role }
@@ -50,6 +51,8 @@ export const POST = withApiHandler(async () => {
       notifyInBackground(() => notifyMonitorJoined(pendingTripInvite.tripId, user.id))
     }
   }
+
+  await forgetAccess(user.id)
 
   const remainingMetadata = { ...user.publicMetadata }
   delete remainingMetadata.pendingAdminInvite

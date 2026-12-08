@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
 import { accessCodeCandidates } from '@/lib/generate-code'
 import { withApiHandler } from '@/lib/api/handler'
+import { forgetAccess } from '@/lib/api/require-role'
 import { notifyInBackground, notifyMonitorJoined } from '@/lib/notifications'
 
 const bodySchema = z.object({ code: z.string().trim().min(1) })
@@ -47,6 +48,7 @@ export const POST = withApiHandler(async (request) => {
       ? await redeemCoordinatorCode(accessCode.id, membership)
       : // createMany + skipDuplicates instead of upsert so we know whether this is a new membership.
         (await prisma.tripMembership.createMany({ data: membership, skipDuplicates: true })).count
+  if (created > 0) await forgetAccess(clerkUserId)
 
   if (created > 0 && accessCode.role === Role.MONITOR) {
     notifyInBackground(() => notifyMonitorJoined(accessCode.tripId, clerkUserId))

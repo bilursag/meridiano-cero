@@ -13,6 +13,7 @@ const tx = {
   trackingToken: { deleteMany: vi.fn() },
 }
 const accessCodeUpdate = vi.fn()
+vi.mock('@/lib/api/tracking-token', () => ({ forgetTrackingTokensOf: vi.fn() }))
 let committed = false
 vi.mock('@/lib/db', () => ({
   prisma: {

@@ -41,6 +41,7 @@
     "@tabler/icons-react": "^3.44.0",
     "@tanstack/react-table": "^8.21.3",
     "@types/leaflet": "^1.9.21",
+    "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.4.1",
     "@vercel/speed-insights": "^2.0.0",

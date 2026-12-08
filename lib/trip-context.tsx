@@ -23,7 +23,8 @@ interface TripContextValue {
 
 const TripContext = createContext<TripContextValue | null>(null)
 
-const LOCATION_POLL_MS = 12000
+// The coordinator's phone sends its location about once a minute, read from Redis (lib/live-location.ts).
+const LOCATION_POLL_MS = 30_000
 
 export function TripProvider({ tripId, children }: { tripId: string; children: ReactNode }) {
   const [trip, setTrip] = useState<TripWithSchool | null>(null)

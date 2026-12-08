@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/api/require-role'
 import { withApiHandler } from '@/lib/api/handler'
 import { describeUsers } from '@/lib/api/clerk-users'
 import { tripStatusForClient } from '@/lib/api/client-compat'
+import { latestPings } from '@/lib/live-location'
 
 export const GET = withApiHandler(async (request) => {
   await requireAdmin()
@@ -13,7 +14,6 @@ export const GET = withApiHandler(async (request) => {
     where: { status: { not: 'FINISHED' } },
     include: {
       school: { select: { name: true } },
-      locationPings: { orderBy: { createdAt: 'desc' }, take: 1 },
       memberships: { where: { role: Role.MONITOR }, select: { clerkUserId: true } },
       // The group's current activity, by the coordinator app's rule: the first one in itinerary
       // order that isn't done yet.
@@ -29,6 +29,8 @@ export const GET = withApiHandler(async (request) => {
 
   const monitorIds = trips.flatMap((trip) => trip.memberships.map((m) => m.clerkUserId))
   const users = await describeUsers(monitorIds)
+  // The latest locations come from Redis: the LocationPing table is archived every few hours.
+  const pings = await latestPings(trips.map((trip) => trip.id))
 
   const fleet = trips.map((trip) => ({
     id: trip.id,
@@ -37,7 +39,7 @@ export const GET = withApiHandler(async (request) => {
     status: tripStatusForClient(trip.status, request),
     school: trip.school.name,
     salesExecutive: trip.salesExecutive,
-    ping: trip.locationPings[0] ?? null,
+    ping: pings.get(trip.id) ?? null,
     initialLat: trip.initialLat,
     initialLng: trip.initialLng,
     monitorNames: trip.memberships.map((m) => users.get(m.clerkUserId)?.name).filter((n): n is string => !!n),
