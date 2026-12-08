@@ -4,7 +4,7 @@ import { clerkClient } from '@clerk/nextjs/server'
 import { isClerkAPIResponseError } from '@clerk/nextjs/errors'
 import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
-import { requireAdmin } from '@/lib/api/require-role'
+import { forgetAccess, requireAdmin } from '@/lib/api/require-role'
 import { withApiHandler } from '@/lib/api/handler'
 
 const bodySchema = z.object({ emailAddress: z.string().trim().toLowerCase().pipe(z.email()) })
@@ -43,6 +43,7 @@ export const POST = withApiHandler(async (request) => {
       skipDuplicates: true,
     })
     if (created === 0) throw new ApiError('VALIDATION_ERROR', 'Ese correo ya tiene acceso de administrador.')
+    await forgetAccess(existing.id)
     return NextResponse.json({ result: 'granted', clerkUserId: existing.id }, { status: 201 })
   }
 

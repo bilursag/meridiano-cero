@@ -1,6 +1,8 @@
 import { clerkClient } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
+import { forgetAccess } from '@/lib/api/require-role'
+import { forgetTrackingTokensOf } from '@/lib/api/tracking-token'
 
 /** Clerk answers 404 when the user is already gone, e.g. a retry after a commit that failed late. */
 function isClerkNotFound(error: unknown) {
@@ -24,6 +26,8 @@ export async function deleteAccount(clerkUserId: string) {
     )
   }
 
+  // Cached tracking tokens are found through their rows, so they are forgotten before the delete.
+  await forgetTrackingTokensOf(clerkUserId)
   await prisma.$transaction(
     async (tx) => {
       await tx.tripMembership.deleteMany({ where: { clerkUserId } })
@@ -44,4 +48,5 @@ export async function deleteAccount(clerkUserId: string) {
     },
     { timeout: 15_000 }
   )
+  await forgetAccess(clerkUserId)
 }

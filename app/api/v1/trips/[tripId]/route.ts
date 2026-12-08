@@ -10,6 +10,7 @@ import { withApiHandler } from '@/lib/api/handler'
 import { notifyInBackground, notifyTripStatusChanged } from '@/lib/notifications'
 import { findOrCreateSchool } from '@/lib/api/trips'
 import { withClientTripStatus } from '@/lib/api/client-compat'
+import { forgetAlertCandidates } from '@/lib/api/trip-alerts'
 
 export const GET = withApiHandler<{ tripId: string }>(async (request, { params }) => {
   const { tripId } = await params
@@ -131,6 +132,7 @@ export const PATCH = withApiHandler<{ tripId: string }>(async (request, { params
     },
     include: { school: { select: { name: true } }, legs: { orderBy: { order: 'asc' } } },
   })
+  await forgetAlertCandidates()
 
   if (role === 'MONITOR' && status !== undefined && status !== existing.status) {
     notifyInBackground(() => notifyTripStatusChanged(trip, status))
@@ -155,6 +157,7 @@ export const DELETE = withApiHandler<{ tripId: string }>(async (_request, { para
   )
 
   await prisma.trip.delete({ where: { id: tripId } })
+  await forgetAlertCandidates()
 
   return NextResponse.json({ ok: true })
 })

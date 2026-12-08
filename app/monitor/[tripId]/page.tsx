@@ -148,7 +148,8 @@ export default function MonitorPage() {
   useEffect(() => {
     if (!tracking) return
     const initialId = window.setTimeout(updateGps, 0)
-    const intervalId = window.setInterval(updateGps, 15000)
+    // Once a minute, like the app's background tracking: enough for the families' map.
+    const intervalId = window.setInterval(updateGps, 60_000)
     return () => {
       window.clearTimeout(initialId)
       window.clearInterval(intervalId)

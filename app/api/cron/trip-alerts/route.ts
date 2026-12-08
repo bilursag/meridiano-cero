@@ -1,22 +1,15 @@
 import { NextResponse } from 'next/server'
-import { ApiError } from '@/lib/api/errors'
 import { withApiHandler } from '@/lib/api/handler'
+import { requireCronSecret } from '@/lib/api/cron-auth'
 import { runTripAlerts } from '@/lib/api/trip-alerts'
-import { finishEndedTrips } from '@/lib/api/trip-lifecycle'
 
-// Called by Vercel Cron every 10 minutes (vercel.json): closes ended trips, then raises alerts. Vercel sends `Authorization: Bearer
-// $CRON_SECRET`; without the secret configured the job refuses to run rather than being public.
+// Called by Vercel Cron every 10 minutes (vercel.json). With Redis it usually doesn't touch Postgres
+// (see lib/api/trip-alerts.ts); closing ended trips is the maintenance job's.
 export const GET = withApiHandler(async (request) => {
-  const secret = process.env.CRON_SECRET
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
-    throw new ApiError('UNAUTHENTICATED', 'No autorizado.')
-  }
+  requireCronSecret(request)
 
-  // Close the trips whose dates are over first, so they are not checked for alerts below.
-  const finished = await finishEndedTrips()
   const { checked, alerts } = await runTripAlerts()
   return NextResponse.json({
-    finished,
     checked,
     created: alerts.length,
     alerts: alerts.map(({ type, tripId }) => ({ type, tripId })),

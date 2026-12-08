@@ -4,7 +4,7 @@ import { clerkClient } from '@clerk/nextjs/server'
 import { Role } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
-import { requireAdmin } from '@/lib/api/require-role'
+import { forgetAccess, requireAdmin } from '@/lib/api/require-role'
 import { withApiHandler } from '@/lib/api/handler'
 import { generatePassword } from '@/lib/generate-password'
 
@@ -50,6 +50,7 @@ export const POST = withApiHandler<{ tripId: string }>(async (request, { params 
     update: {},
     create: { clerkUserId: user.id, tripId, role: Role.MONITOR },
   })
+  await forgetAccess(user.id)
 
   return NextResponse.json(
     { created: !existing, email: parsed.data.emailAddress, password },

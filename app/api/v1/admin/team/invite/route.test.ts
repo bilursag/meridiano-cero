@@ -8,7 +8,10 @@ const clerk = {
 
 vi.mock('@clerk/nextjs/server', () => ({ clerkClient: async () => clerk }))
 vi.mock('@/lib/db', () => ({ prisma: { adminUser: { createMany: vi.fn() } } }))
-vi.mock('@/lib/api/require-role', () => ({ requireAdmin: vi.fn(async () => ({ clerkUserId: 'user_admin' })) }))
+vi.mock('@/lib/api/require-role', () => ({
+  requireAdmin: vi.fn(async () => ({ clerkUserId: 'user_admin' })),
+  forgetAccess: vi.fn(),
+}))
 vi.mock('@/lib/error-reporting', () => ({ reportErrorInBackground: vi.fn() }))
 
 const { prisma } = await import('@/lib/db')

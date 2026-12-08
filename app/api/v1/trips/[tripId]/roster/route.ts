@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { Role } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
-import { requireAdmin, requireTripAccess } from '@/lib/api/require-role'
+import { forgetAccess, requireAdmin, requireTripAccess } from '@/lib/api/require-role'
 import { describeUsers } from '@/lib/api/clerk-users'
 import { withApiHandler } from '@/lib/api/handler'
 
@@ -55,6 +55,7 @@ export const POST = withApiHandler<{ tripId: string }>(async (request, { params 
     update: {},
     create: { clerkUserId: parsed.data.clerkUserId, tripId, role: parsed.data.role },
   })
+  await forgetAccess(parsed.data.clerkUserId)
 
   return NextResponse.json({ membership }, { status: 201 })
 })

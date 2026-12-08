@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { Role } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { ApiError } from '@/lib/api/errors'
-import { requireTripAccess } from '@/lib/api/require-role'
+import { forgetAccess, requireTripAccess } from '@/lib/api/require-role'
 import { withApiHandler } from '@/lib/api/handler'
 
 export const DELETE = withApiHandler<{ tripId: string; membershipId: string }>(async (_request, { params }) => {
@@ -25,6 +25,7 @@ export const DELETE = withApiHandler<{ tripId: string; membershipId: string }>(a
   }
 
   await prisma.tripMembership.delete({ where: { id: membershipId } })
+  await forgetAccess(membership.clerkUserId)
 
   return NextResponse.json({ ok: true })
 })

@@ -10,6 +10,7 @@ import { withApiHandler } from '@/lib/api/handler'
 import { FINISHED_TRIP_STEP_MESSAGE } from '@/lib/api/announcements'
 import { tripStatusAfterActivity } from '@/lib/trip-status'
 import { notifyInBackground } from '@/lib/notifications'
+import { forgetAlertCandidates } from '@/lib/api/trip-alerts'
 import { pushActivity } from '@/lib/push-triggers'
 
 const bodySchema = z.object({
@@ -60,6 +61,7 @@ export const PATCH = withApiHandler<{ tripId: string; itemId: string }>(async (r
     prisma.itineraryItem.update({ where: { id: itemId }, data: itemData }),
     ...(tripStatus ? [prisma.trip.update({ where: { id: tripId }, data: { status: tripStatus } })] : []),
   ])
+  if (tripStatus) await forgetAlertCandidates()
 
   // A step forward tells the families and the admins; "Deshacer" (which sends tripStatus) stays quiet.
   if (itemData.status && !requestedTripStatus) {
