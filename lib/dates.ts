@@ -80,3 +80,14 @@ export function tripDayToday(startDate: Date, totalDays: number, now: Date = new
   const day = chileDaysBetween(startDate, now) + 1
   return Math.min(Math.max(day, 1), Math.max(totalDays, 1))
 }
+
+const longDayMonthFormatter = new Intl.DateTimeFormat('es-CL', {
+  timeZone: 'America/Santiago',
+  day: 'numeric',
+  month: 'long',
+})
+
+/** "15 de diciembre": the calendar date in Chile, for messages. */
+export function chileLongDate(date: Date): string {
+  return longDayMonthFormatter.format(date)
+}

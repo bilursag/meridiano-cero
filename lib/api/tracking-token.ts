@@ -115,6 +115,12 @@ export async function forgetTrackingTokensOf(clerkUserId: string) {
   await forgetTokenHashes(await liveTokenHashes({ clerkUserId }))
 }
 
+/** Forgets every cached token of a trip, after its status changes in a way they must see (reopened). */
+export async function forgetTripTrackingTokens(tripId: string) {
+  const tokens = await prisma.trackingToken.findMany({ where: { tripId, revokedAt: null }, select: { tokenHash: true } })
+  await forgetTokenHashes(tokens.map((token) => token.tokenHash))
+}
+
 /** Forgets a cached token so the next request re-reads it, with its trip, from Postgres. */
 export async function forgetTrackingToken(tokenHash: string) {
   await forgetTokenHashes([tokenHash])
