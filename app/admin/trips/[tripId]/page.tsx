@@ -31,10 +31,10 @@ import type {
   Role,
   Trip,
   TripLeg,
-  TripStatus,
 } from '@prisma/client'
 import { SiteHeader } from '@/components/site-header'
 import { CoordinatorMessageDialog } from '@/components/coordinator-message-dialog'
+import { TripStatusControl } from '@/components/trip-status-control'
 import StatusBadge from '@/components/StatusBadge'
 import { ActivityItemSheet, type ActivityItemEditing, type ActivityItemValues } from '@/components/activity-item-form'
 import { EmptyState } from '@/components/empty-state'
@@ -54,15 +54,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { itineraryStatusLabels, announcementTypeLabels, tripStatusLabels, roleLabels } from '@/lib/labels'
+import { itineraryStatusLabels, announcementTypeLabels, roleLabels } from '@/lib/labels'
 
 const MapView = dynamic(() => import('@/components/MapView'), { ssr: false })
 
@@ -72,10 +65,6 @@ type ParentRow = { id: string; name: string; email: string }
 type MonitorRow = { id: string; name: string; email: string }
 type StudentRow = { id: string; name: string; email: string }
 type ProgramOption = { id: string; name: string }
-
-// "Pendiente" is here so an admin can undo a trip started by mistake; "En ruta" follows the
-// coordinator's activity buttons.
-const STATUS_OPTIONS: TripStatus[] = ['PENDING', 'IN_ACTIVITY', 'RESTING', 'FINISHED']
 
 function dayDate(startDate: string | Date, dayNumber: number) {
   return addDays(new Date(startDate), dayNumber - 1)
@@ -100,7 +89,6 @@ export default function AdminTripDetailPage() {
   const [studentEmail, setStudentEmail] = useState('')
   const [invitingStudent, setInvitingStudent] = useState(false)
   const [inviteStudentError, setInviteStudentError] = useState<string | null>(null)
-  const [updatingStatus, setUpdatingStatus] = useState(false)
   const [addingRole, setAddingRole] = useState<Role | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [addMonitorOpen, setAddMonitorOpen] = useState(false)
@@ -163,18 +151,6 @@ export default function AdminTripDetailPage() {
 
     return () => window.clearTimeout(id)
   }, [load])
-
-  async function handleStatusChange(status: TripStatus) {
-    if (!trip) return
-    setUpdatingStatus(true)
-    const res = await fetch(`/api/v1/trips/${tripId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    })
-    if (res.ok) setTrip((await res.json()).trip)
-    setUpdatingStatus(false)
-  }
 
   function openEditDialog() {
     if (trip) setEditOpen(true)
@@ -484,22 +460,7 @@ export default function AdminTripDetailPage() {
           <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-3 divide-x divide-border py-4">
             <div className="flex items-center gap-2">
               <StatusBadge status={trip.status} />
-              <Select
-                value={trip.status}
-                onValueChange={(value) => handleStatusChange(value as TripStatus)}
-                disabled={updatingStatus}
-              >
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {tripStatusLabels[status]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <TripStatusControl trip={trip} onChanged={setTrip} />
             </div>
             <div className="pl-6">
               <p className="text-xs text-muted-foreground">Colegio</p>

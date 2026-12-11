@@ -11,6 +11,9 @@ import { notifyInBackground, notifyTripStatusChanged } from '@/lib/notifications
 import { findOrCreateSchool } from '@/lib/api/trips'
 import { withClientTripStatus } from '@/lib/api/client-compat'
 import { forgetAlertCandidates } from '@/lib/api/trip-alerts'
+import { forgetTripTrackingTokens } from '@/lib/api/tracking-token'
+import { tripHasStarted, tripIsWithinOpenWindow } from '@/lib/trip-status'
+import { chileLongDate } from '@/lib/dates'
 
 export const GET = withApiHandler<{ tripId: string }>(async (request, { params }) => {
   const { tripId } = await params
@@ -89,8 +92,28 @@ export const PATCH = withApiHandler<{ tripId: string }>(async (request, { params
   })
   if (!existing) throw new ApiError('NOT_FOUND', 'No se encontró el grupo.')
 
-  if (status !== undefined && existing.status === 'FINISHED' && status !== 'FINISHED') {
-    throw new ApiError('VALIDATION_ERROR', 'Un grupo finalizado no puede cambiar de estado.')
+  const now = new Date()
+  const finishing = status === 'FINISHED' && existing.status !== 'FINISHED'
+  const reopening = status !== undefined && status !== 'FINISHED' && existing.status === 'FINISHED'
+
+  // The panel warns an admin finishing a trip early (a cancelled group); a coordinator can't.
+  if (finishing && role !== 'ADMIN' && !tripHasStarted(existing, now)) {
+    throw new ApiError(
+      'VALIDATION_ERROR',
+      `La gira todavía no comienza: sale el ${chileLongDate(existing.startDate)}. Se puede finalizar desde ese día. Si este no es tu grupo, avisa a la central de Meridiano Cero.`
+    )
+  }
+  if (reopening) {
+    if (role !== 'ADMIN') {
+      throw new ApiError('FORBIDDEN', 'Un grupo finalizado solo lo puede reabrir la central de Meridiano Cero.')
+    }
+    const effectiveEnd = endDate !== undefined ? new Date(endDate) : existing.endDate
+    if (!tripIsWithinOpenWindow({ endDate: effectiveEnd }, now)) {
+      throw new ApiError(
+        'VALIDATION_ERROR',
+        'Las fechas de este grupo ya terminaron, así que el sistema lo volvería a finalizar. Cambia la fecha de término antes de reabrirlo.'
+      )
+    }
   }
 
   let totalDays: number | undefined
@@ -133,6 +156,9 @@ export const PATCH = withApiHandler<{ tripId: string }>(async (request, { params
     include: { school: { select: { name: true } }, legs: { orderBy: { order: 'asc' } } },
   })
   await forgetAlertCandidates()
+  // The coordinators' tracking tokens remember the trip as finished; forget them so tracking
+  // started again is taken right away.
+  if (reopening) await forgetTripTrackingTokens(tripId)
 
   if (role === 'MONITOR' && status !== undefined && status !== existing.status) {
     notifyInBackground(() => notifyTripStatusChanged(trip, status))

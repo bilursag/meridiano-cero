@@ -23,3 +23,20 @@ export function tripStatusAfterActivity(activityStatus: ItineraryStatus, current
         : null
   return next === current ? null : next
 }
+
+/**
+ * Whether the trip's first day has begun (startDate is that day's Chile midnight). A coordinator
+ * can't finish a trip before it: a group "finalizado" by someone who joined it by mistake, days
+ * before it left, had to be put back by hand.
+ */
+export function tripHasStarted(trip: { startDate: Date }, now: Date): boolean {
+  return now.getTime() >= trip.startDate.getTime()
+}
+
+/**
+ * Whether the trip is still within its dates and open window. Only such a finished trip can be
+ * reopened: past it, the scheduled job would finish it again within hours.
+ */
+export function tripIsWithinOpenWindow(trip: { endDate: Date }, now: Date): boolean {
+  return now.getTime() <= trip.endDate.getTime() + TRIP_OPEN_AFTER_END_MS
+}
